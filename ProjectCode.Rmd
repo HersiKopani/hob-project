@@ -1,0 +1,104 @@
+---
+title: "Diabetes Data Analysis"
+author: "Hersi Kopani -- Please add your name here"
+date: "`r Sys.Date()`"
+output: html_document
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+	echo = TRUE,
+	message = FALSE,
+	warning = FALSE
+)
+library(tidyverse)
+library(ggplot2)
+library(knitr)
+library(gridExtra)
+```
+
+## Load Data - Make sure you add your folder directory
+```{r load-data}
+```
+
+
+```{r load-data}
+# Load diabetes dataset
+diabetes_data <- read_csv("~/Documents/project-handsON/diabet_dataset.csv")
+
+# Quick look at the data
+head(diabetes_data)
+str(diabetes_data)
+```
+
+```{r}
+# Check for missing values
+colSums(is.na(diabetes_data))
+
+# Remove rows with missing values in key variables -- depends on the research question we can add more fields here 
+diabetes_clean <- diabetes_data %>%
+  filter(!is.na(Age), 
+         !is.na(gender), 
+         !is.na(education_level),
+         !is.na(income_level),
+         !is.na(employment_status),
+         !is.na(diagnosed_diabetes))
+
+# Create readable diabetes status variable
+diabetes_clean <- diabetes_clean %>%
+  mutate(
+    diabetes_status = ifelse(diagnosed_diabetes == 1, "Diabetic", "Non-diabetic"),
+    diabetes_status = factor(diabetes_status, levels = c("Non-diabetic", "Diabetic"))
+  )
+
+# Check how many in each group
+table(diabetes_clean$diabetes_status)
+```
+
+
+```{r load-data}
+
+# Create new categorical variables to answer  question : Comparing across age groups
+
+diabetes_data <- diabetes_data %>%
+  mutate(
+    # Age groups
+    age_group = case_when(
+      Age < 30 ~ "Young (18-29)",
+      Age >= 30 & Age < 50 ~ "Middle-aged (30-49)",
+      Age >= 50 ~ "Older (50+)"
+    ),
+    
+    # BMI categories (WHO standards)
+    bmi_category = case_when(
+      bmi < 18.5 ~ "Underweight",
+      bmi >= 18.5 & bmi < 25 ~ "Normal",
+      bmi >= 25 & bmi < 30 ~ "Overweight",
+      bmi >= 30 ~ "Obese"
+    ),
+    
+    # HbA1c categories
+    hba1c_category = case_when(
+      hba1c < 5.7 ~ "Normal",
+      hba1c >= 5.7 & hba1c < 6.5 ~ "Prediabetes",
+      hba1c >= 6.5 ~ "Diabetes range"
+    ),
+    
+    # Blood glucose categories (fasting)
+    glucose_category = case_when(
+      glucose_fasting < 100 ~ "Normal",
+      glucose_fasting >= 100 & glucose_fasting < 126 ~ "Prediabetes",
+      glucose_fasting >= 126 ~ "Diabetes range"
+    ),
+    
+    # Convert binary variables to Yes/No for better readability
+    hypertension = ifelse(hypertension_history == 1, "Yes", "No"),
+    heart_disease = ifelse(cardiovascular_history == 1, "Yes", "No"),
+    family_history = ifelse(family_history_diabetes == 1, "Yes", "No"),
+    
+    # Diabetes status (your outcome variable)
+    diabetes_status = ifelse(diagnosed_diabetes == 1, "Diabetic", "Non-diabetic")
+  )
+
+# Check the new variables
+head(diabetes_data %>% select(Age, age_group, bmi, bmi_category, diabetes_status))
+```
